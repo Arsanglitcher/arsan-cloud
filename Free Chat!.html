@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Chat - Arsan Games</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #11141a;
+        }
+
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Top Header & Branding */
+        #top-bar {
+            position: absolute;
+            top: 12px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .header-title-box {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(8px);
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+
+        .header-title-box h1 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #38bdf8;
+        }
+
+        .header-title-box p {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        /* Exit Button */
+        #exit-btn {
+            pointer-events: auto;
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: #ffffff;
+            border: none;
+            outline: none;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        #exit-btn:hover {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.45);
+        }
+
+        /* Chat Container on Top Center */
+        #chat-container {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 480px;
+            max-width: 90vw;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        #chat-messages {
+            height: 110px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 4px;
+        }
+
+        #chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+        }
+
+        .chat-entry {
+            font-size: 13px;
+            line-height: 1.4;
+            word-break: break-word;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .chat-entry .user {
+            font-weight: 700;
+            color: #38bdf8;
+            margin-right: 6px;
+        }
+
+        .chat-entry.system {
+            color: #fbbf24;
+            font-style: italic;
+            background: transparent;
+        }
+
+        .chat-entry .text {
+            color: #f1f5f9;
+        }
+
+        #chat-input-bar {
+            display: flex;
+            gap: 6px;
+        }
+
+        #chat-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 6px 10px;
+            color: #ffffff;
+            font-size: 13px;
+            outline: none;
+            user-select: text;
+        }
+
+        #chat-input:focus {
+            border-color: #38bdf8;
+        }
+
+        #chat-send-btn {
+            background: #0284c7;
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #chat-send-btn:hover {
+            background: #0369a1;
+        }
+
+        /* Status Pill */
+        #status-pill {
+            position: absolute;
+            bottom: 14px;
+            left: 16px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 5px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #cbd5e1;
+            z-index: 10;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #ef4444;
+        }
+
+        .status-dot.connected {
+            background-color: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        /* Controls Tip */
+        #controls-tip {
+            position: absolute;
+            bottom: 14px;
+            right: 16px;
+            background: rgba(15, 23, 42, 0.75);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #94a3b8;
+            font-size: 12px;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div id="top-bar">
+        <div class="header-title-box">
+            <h1>Free Chat</h1>
+            <p>Made in Arsan Hacker Group</p>
+        </div>
+        <button id="exit-btn" onclick="exitToArsanGames()">Exit to Arsan Games</button>
+    </div>
+
+    <div id="chat-container">
+        <div id="chat-messages">
+            <div class="chat-entry system">Connecting to Java Server (ws://localhost:8765)...</div>
+        </div>
+        <form id="chat-input-bar" onsubmit="handleSend(event)">
+            <input type="text" id="chat-input" placeholder="Type a message and press Enter..." maxlength="120" autocomplete="off" />
+            <button type="submit" id="chat-send-btn">Send</button>
+        </form>
+    </div>
+
+    <div id="status-pill">
+        <div class="status-dot" id="server-status-dot"></div>
+        <span id="server-status-text">Disconnected</span>
+    </div>
+
+    <div id="controls-tip">
+        Move: <b>W, A, S, D</b> or <b>Arrow Keys</b>
+    </div>
+
+    <script>
+        // Unique Player Info
+        const myId = "P_" + Math.floor(1000 + Math.random() * 9000);
+        const myColor = `hsl(${Math.floor(Math.random() * 360)}, 75%, 60%)`;
+        
+        let localPlayer = {
+            id: myId,
+            x: 0,
+            y: 0,
+            color: myColor,
+            name: myId
+        };
+
+        const remotePlayers = {};
+        const keys = {};
+
+        // Canvas Setup
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            localPlayer.x = canvas.width / 2;
+            localPlayer.y = canvas.height / 2;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // WebSocket Setup
+        let socket = null;
+        const statusDot = document.getElementById('server-status-dot');
+        const statusText = document.getElementById('server-status-text');
+        const chatMessages = document.getElementById('chat-messages');
+
+        function appendMessage(sender, text, isSystem = false) {
+            const entry = document.createElement('div');
+            entry.className = 'chat-entry' + (isSystem ? ' system' : '');
+            if (isSystem) {
+                entry.textContent = text;
+            } else {
+                const userSpan = document.createElement('span');
+                userSpan.className = 'user';
+                userSpan.textContent = sender + ':';
+                const textSpan = document.createElement('span');
+                textSpan.className = 'text';
+                textSpan.textContent = text;
+                entry.appendChild(userSpan);
+                entry.appendChild(textSpan);
+            }
+            chatMessages.appendChild(entry);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function connectServer() {
+            try {
+                socket = new WebSocket("ws://localhost:8765");
+
+                socket.onopen = () => {
+                    statusDot.classList.add('connected');
+                    statusText.textContent = "Online (" + myId + ")";
+                    appendMessage("", "Connected to local Java server!", true);
+                    
+                    // Send initial spawn
+                    sendState();
+                };
+
+                socket.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.type === "chat") {
+                            appendMessage(data.sender, data.text);
+                        } else if (data.type === "move") {
+                            if (data.id !== myId) {
+                                remotePlayers[data.id] = {
+                                    x: data.x,
+                                    y: data.y,
+                                    color: data.color,
+                                    name: data.id,
+                                    lastSeen: Date.now()
+                                };
+                            }
+                        }
+                    } catch (e) {
+                        // Raw text message support
+                        appendMessage("Server", event.data);
+                    }
+                };
+
+                socket.onclose = () => {
+                    statusDot.classList.remove('connected');
+                    statusText.textContent = "Disconnected";
+                    setTimeout(connectServer, 2000);
+                };
+
+                socket.onerror = () => {
+                    socket.close();
+                };
+            } catch (err) {
+                setTimeout(connectServer, 2000);
+            }
+        }
+
+        connectServer();
+
+        function sendState() {
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                    type: "move",
+                    id: localPlayer.id,
+                    x: localPlayer.x,
+                    y: localPlayer.y,
+                    color: localPlayer.color
+                }));
+            }
+        }
+
+        function handleSend(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                    type: "chat",
+                    sender: myId,
+                    text: msg
+                }));
+            } else {
+                appendMessage("System", "Server not connected!", true);
+            }
+            input.value = "";
+        }
+
+        // Keyboard Controls
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement === document.getElementById('chat-input')) return;
+            keys[e.key.toLowerCase()] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        function updateMovement() {
+            if (document.activeElement === document.getElementById('chat-input')) return;
+
+            const speed = 4;
+            let moved = false;
+
+            if (keys['w'] || keys['arrowup']) { localPlayer.y -= speed; moved = true; }
+            if (keys['s'] || keys['arrowdown']) { localPlayer.y += speed; moved = true; }
+            if (keys['a'] || keys['arrowleft']) { localPlayer.x -= speed; moved = true; }
+            if (keys['d'] || keys['arrowright']) { localPlayer.x += speed; moved = true; }
+
+            // Clamp inside screen
+            localPlayer.x = Math.max(20, Math.min(canvas.width - 20, localPlayer.x));
+            localPlayer.y = Math.max(20, Math.min(canvas.height - 20, localPlayer.y));
+
+            if (moved) {
+                sendState();
+            }
+        }
+
+        // Render Ground & Players
+        function drawGrid() {
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawPlayer(p, isLocal = false) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.lineWidth = isLocal ? 3 : 2;
+            ctx.strokeStyle = isLocal ? '#ffffff' : 'rgba(0, 0, 0, 0.4)';
+            ctx.stroke();
+
+            // Name Tag
+            ctx.font = '11px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(p.name + (isLocal ? " (You)" : ""), p.x, p.y - 24);
+            ctx.restore();
+        }
+
+        function loop() {
+            updateMovement();
+            drawGrid();
+
+            // Draw other players
+            const now = Date.now();
+            for (const id in remotePlayers) {
+                if (now - remotePlayers[id].lastSeen < 10000) {
+                    drawPlayer(remotePlayers[id], false);
+                }
+            }
+
+            // Draw local player
+            drawPlayer(localPlayer, true);
+
+            requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame(loop);
+
+        // Exit Button Action
+        function exitToArsanGames() {
+            if (socket) {
+                socket.close();
+            }
+            window.location.href = "about:blank";
+            window.close();
+        }
+    </script>
+</body>
+</html>
